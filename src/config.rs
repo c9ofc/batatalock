@@ -231,12 +231,50 @@ pub fn user_video(gi: &str) -> bool {
         .any(|k| k == "usersettingspathid usrlocal")
 }
 
-pub fn video(text: &str, scale: Option<u32>, textures: Option<&str>) -> Result<String> {
-    let range = match (block(text, "video.cfg")?, block(text, "VideoConfig")?) {
-        (Some(range), None) | (None, Some(range)) => range,
+const SCREEN: [&str; 5] = [
+    "setting.defaultres",
+    "setting.defaultresheight",
+    "setting.fullscreen",
+    "setting.coop_fullscreen",
+    "setting.nowindowborder",
+];
+
+fn video_block(text: &str) -> Result<Range<usize>> {
+    match (block(text, "video.cfg")?, block(text, "VideoConfig")?) {
+        (Some(range), None) | (None, Some(range)) => Ok(range),
         (None, None) => anyhow::bail!("Missing video.cfg or VideoConfig block"),
         (Some(_), Some(_)) => anyhow::bail!("Multiple video settings blocks"),
-    };
+    }
+}
+
+/// Resolution and window mode, kept so the low resolution can be undone.
+pub fn screen(text: &str) -> Result<Values> {
+    Ok(text[video_block(text)?]
+        .lines()
+        .filter_map(|line| PAIR.captures(line))
+        .map(|c| (c[4].to_ascii_lowercase(), c[5].to_owned()))
+        .filter(|(k, _)| SCREEN.contains(&k.as_str()))
+        .collect())
+}
+
+pub fn with_screen(text: &str, screen: &Values) -> Result<String> {
+    let range = video_block(text)?;
+    let body = rewrite(&text[range.clone()], screen, &Values::new(), true)?;
+    let mut updated = text.to_owned();
+    updated.replace_range(range, &body);
+    Ok(updated)
+}
+
+/// Lowest resolution monitors commonly accept in full screen.
+const LOWEST: (u32, u32) = (640, 480);
+
+/// Render scales are percentages. Anything above 100 is a picture height in low resolution full screen.
+pub fn low_resolution(scale: Option<u32>) -> Option<u32> {
+    scale.filter(|v| *v > 100)
+}
+
+pub fn video(text: &str, scale: Option<u32>, textures: Option<&str>) -> Result<String> {
+    let range = video_block(text)?;
     let mut settings: Values = [
         ("r_citadel_ssao_quality", "0"),
         ("r_effects_bloom", "false"),
@@ -262,8 +300,16 @@ pub fn video(text: &str, scale: Option<u32>, textures: Option<&str>) -> Result<S
     if let Some(scale) = scale {
         settings.insert(
             "setting.mat_viewportscale".into(),
-            (f64::from(scale) / 100.).to_string(),
+            match low_resolution(Some(scale)) {
+                Some(height) => f64::from(height) / f64::from(LOWEST.1),
+                None => f64::from(scale) / 100.,
+            }
+            .to_string(),
         );
+    }
+    if low_resolution(scale).is_some() {
+        let values = [LOWEST.0, LOWEST.1, 1, 0, 0].map(|v| v.to_string());
+        settings.extend(SCREEN.map(String::from).into_iter().zip(values));
     }
     let body = rewrite(&text[range.clone()], &settings, &Values::new(), true)?;
     let mut updated = text.to_owned();

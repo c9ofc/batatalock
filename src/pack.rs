@@ -163,6 +163,7 @@ impl Selection {
         match (all && self.video, self.extreme, self.textures()) {
             (true, false, _) => Some(0),
             (true, true, None) => Some(1),
+            (true, true, Some("8")) if self.scale() == Some(240) => Some(3),
             (true, true, Some("8")) => Some(2),
             _ => None,
         }
@@ -175,10 +176,15 @@ impl Selection {
         }
         self.video = true;
         self.extreme = index > 0;
-        if index == 2 {
+        if index >= 2 {
             self.choices.insert("extreme".into(), "flat".into());
         } else {
             self.choices.remove("extreme");
+        }
+        if index == 3 {
+            self.choices.insert("video".into(), "240".into());
+        } else if crate::config::low_resolution(self.scale()).is_some() {
+            self.choices.remove("video");
         }
     }
     pub fn copy_pc(&mut self, from: &Self) {
@@ -222,19 +228,23 @@ impl Item {
             title: crate::config::VIDEO_TITLE.into(),
             text: crate::config::VIDEO_TEXT.into(),
             choice_label: "Render scale".into(),
-            choice: ["keep", "100", "75", "60", "50", "40"]
-                .into_iter()
-                .map(|id| Self {
-                    id: id.into(),
-                    title: if id == "keep" {
-                        "Keep mine".into()
-                    } else {
-                        format!("{id}%")
-                    },
-                    default: id == "keep",
-                    ..Default::default()
-                })
-                .collect(),
+            choice: [
+                "keep", "100", "75", "60", "50", "40", "33", "22", "360", "240",
+            ]
+            .into_iter()
+            .map(|id| Self {
+                id: id.into(),
+                title: if id == "keep" {
+                    "Keep mine".into()
+                } else if id.len() == 3 && id != "100" {
+                    format!("{id}p full screen")
+                } else {
+                    format!("{id}%")
+                },
+                default: id == "keep",
+                ..Default::default()
+            })
+            .collect(),
             ..Default::default()
         }
     }

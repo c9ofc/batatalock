@@ -53,6 +53,7 @@ struct State {
     extreme: bool,
     textures: Option<String>,
     videos: BTreeMap<String, Setting>,
+    screens: BTreeMap<String, crate::pack::Values>,
     mods: Option<Stamp>,
 
     revision: u64,
@@ -427,14 +428,32 @@ pub fn plan(
                 )
             };
             let text = fs::read_to_string(&path).with_context(video_error)?;
-            let low = config::video(&text, s.scale(), s.textures()).with_context(video_error)?;
-            seen = true;
-            changed |= text != low;
             let key = path
                 .to_str()
                 .context("Steam path is not valid UTF-8")?
                 .to_owned();
-            if let Some(record) = plan.settings(&path, &text, &low, st.videos.remove(&key))? {
+            let mut previous = st.videos.remove(&key);
+            let base = match st.screens.remove(&key) {
+                Some(own) => {
+                    let mut base = text.clone();
+                    if let Some(last) = &mut previous
+                        && let Some(first) = original(&mut plan, &path, last)?
+                    {
+                        base = first;
+                        last.applied = Stamp::bytes(text.as_bytes());
+                    }
+                    config::with_screen(&base, &own).with_context(video_error)?
+                }
+                None => text.clone(),
+            };
+            if config::low_resolution(s.scale()).is_some() {
+                let own = config::screen(&base).with_context(video_error)?;
+                st.screens.insert(key.clone(), own);
+            }
+            let low = config::video(&base, s.scale(), s.textures()).with_context(video_error)?;
+            seen = true;
+            changed |= text != low;
+            if let Some(record) = plan.settings(&path, &text, &low, previous)? {
                 st.videos.insert(key, record);
             }
         }
@@ -503,6 +522,46 @@ fn restore(plan: &mut Plan, path: &Path, previous: &Setting) -> Result<()> {
     Ok(())
 }
 
+/// The settings file saved before the first install, if it is still intact.
+fn original(plan: &mut Plan, path: &Path, previous: &Setting) -> Result<Option<String>> {
+    let Some(saved) = &previous.backup else {
+        return Ok(None);
+    };
+    let bak = backup_path(path, saved.index);
+    if plan.observe(&bak)?.as_ref() != Some(&saved.stamp) {
+        return Ok(None);
+    }
+    Ok(Some(fs::read_to_string(bak)?))
+}
+
+/// Like `restore`, but never leaves the low resolution behind: the game rewrites
+/// video.txt in that mode, so the file no longer matches what was applied.
+fn restore_screen(
+    plan: &mut Plan,
+    path: &Path,
+    previous: &Setting,
+    own: &crate::pack::Values,
+) -> Result<()> {
+    if !regular(path)? {
+        return restore(plan, path, previous);
+    }
+    let text = match original(plan, path, previous)? {
+        Some(text) => text,
+        None => fs::read_to_string(path)?,
+    };
+    let fixed = config::with_screen(&text, own)?;
+    let before = plan.observe(path)?;
+    plan.changes
+        .push(Change::data(path, before, fixed.into_bytes()));
+    if let Some(saved) = &previous.backup {
+        let bak = backup_path(path, saved.index);
+        if plan.observe(&bak)?.as_ref() == Some(&saved.stamp) {
+            plan.changes.push(Change::delete(bak, saved.stamp.clone()));
+        }
+    }
+    Ok(())
+}
+
 pub fn removal(cit: &Path, roots: &[PathBuf]) -> Result<Plan> {
     let (mut plan, st) = Plan::start(cit)?;
     if !plan.installed {
@@ -535,7 +594,10 @@ pub fn removal(cit: &Path, roots: &[PathBuf]) -> Result<Plan> {
             .chain(steam::videos(roots, cit, true)?)
         {
             if let Some(last) = videos.remove(path.to_string_lossy().as_ref()) {
-                restore(&mut plan, &path, &last)?;
+                match st.screens.get(path.to_string_lossy().as_ref()) {
+                    Some(own) => restore_screen(&mut plan, &path, &last, own)?,
+                    None => restore(&mut plan, &path, &last)?,
+                }
             }
         }
         for path in videos.keys() {

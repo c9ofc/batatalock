@@ -189,6 +189,16 @@ fn known(id: &str) -> Option<(Said, Said)> {
         "hidden" => (["Escondido", "Hidden", "Oculto"], NONE),
         "stock" => (["Rastro normal", "Normal tracers", "Rastro normal"], NONE),
         "reduced" => (["Rastro fraco", "Faint tracers", "Rastro tenue"], NONE),
+        "33" => (["33% (360p)", "33% (360p)", "33% (360p)"], NONE),
+        "22" => (["22% (240p)", "22% (240p)", "22% (240p)"], NONE),
+        "360" => (
+            ["Tela toda 360p", "360p full screen", "Pantalla 360p"],
+            NONE,
+        ),
+        "240" => (
+            ["Tela toda 240p", "240p full screen", "Pantalla 240p"],
+            NONE,
+        ),
         "keep" => (["A que já uso", "Leave as is", "La que ya uso"], NONE),
         "sharp" => (["Até 512 px", "Up to 512 px", "Hasta 512 px"], NONE),
         "blurred" => (["Borrada", "Blurred", "Borrosa"], NONE),

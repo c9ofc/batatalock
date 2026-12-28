@@ -290,6 +290,7 @@ impl Canvas<'_> {
             say("Padrão", "Standard", "Estándar"),
             say("Leve", "Light", "Ligero"),
             say("Batata", "Potato", "Patata"),
+            say("Purê", "Mashed", "Puré"),
         ];
         let own = say("Meu", "Custom", "Propio");
         let list = names.iter().enumerate().map(|(i, n)| (i, n.to_string()));
