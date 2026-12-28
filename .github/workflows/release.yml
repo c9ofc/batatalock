@@ -71,11 +71,11 @@ jobs:
           else
             target/release/batatalock --help
             mkdir Batatalock
-            cp target/release/batatalock LICENSE Batatalock/
+            cp target/release/batatalock LICENSE LICENSE-MIT Batatalock/
             cp assets/fonts/Saira-OFL.txt Batatalock/Saira-OFL.txt
             metadata=(--format=ustar --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner)
             tar "${metadata[@]}" --mode=755 -cf release.tar Batatalock/batatalock
-            tar "${metadata[@]}" --mode=644 -rf release.tar Batatalock/LICENSE Batatalock/Saira-OFL.txt
+            tar "${metadata[@]}" --mode=644 -rf release.tar Batatalock/LICENSE Batatalock/LICENSE-MIT Batatalock/Saira-OFL.txt
             gzip -n -9 -c release.tar > artifacts/Batatalock-linux-x86_64.tar.gz
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

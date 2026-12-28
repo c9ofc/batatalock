@@ -23,7 +23,7 @@ fn main() {
             .set("FileDescription", "Batatalock")
             .set(
                 "LegalCopyright",
-                "Copyright (c) 2026 jcStani, C9. MIT license.",
+                "Original code (c) 2026 jcStani, MIT license. Changes by C9, public domain.",
             )
             .set("OriginalFilename", "Batatalock.exe")
             .compile()
