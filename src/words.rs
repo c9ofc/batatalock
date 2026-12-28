@@ -195,6 +195,10 @@ fn known(id: &str) -> Option<(Said, Said)> {
             ["Tela toda 360p", "360p full screen", "Pantalla 360p"],
             NONE,
         ),
+        "144" => (
+            ["Tela toda 144p", "144p full screen", "Pantalla 144p"],
+            NONE,
+        ),
         "240" => (
             ["Tela toda 240p", "240p full screen", "Pantalla 240p"],
             NONE,

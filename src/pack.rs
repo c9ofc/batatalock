@@ -229,7 +229,7 @@ impl Item {
             text: crate::config::VIDEO_TEXT.into(),
             choice_label: "Render scale".into(),
             choice: [
-                "keep", "100", "75", "60", "50", "40", "33", "22", "360", "240",
+                "keep", "100", "75", "60", "50", "40", "33", "22", "360", "240", "144",
             ]
             .into_iter()
             .map(|id| Self {

@@ -126,10 +126,10 @@ fn cli(args: &[String]) -> Result<()> {
         } else {
             let n: u32 = v
                 .parse()
-                .context("BATATALOCK_SCALE takes 20 to 100, 240, 360, or keep")?;
+                .context("BATATALOCK_SCALE takes 20 to 100, 144, 240, 360, or keep")?;
             ensure!(
-                (20..=100).contains(&n) || matches!(n, 240 | 360),
-                "BATATALOCK_SCALE takes 20 to 100, 240, 360, or keep"
+                (20..=100).contains(&n) || matches!(n, 144 | 240 | 360),
+                "BATATALOCK_SCALE takes 20 to 100, 144, 240, 360, or keep"
             );
             s.choices.insert("video".into(), v);
         }
